@@ -11,80 +11,144 @@ class Program
 
         Console.Write("\nEntrez le nombre de reines (N) : ");
 
-        int n = int.Parse(Console.ReadLine()!);
+        // On demande à l'utilisateur de choisir le nombre de reines.
+        // On vérifie également que la valeur entrée est bien un nombre positif.
+        if (!int.TryParse(Console.ReadLine(), out int n) || n < 1)
+        {
+            Console.WriteLine("Veuillez entrer un nombre supérieur ou égal à 1.");
+            return;
+        }
 
         Console.WriteLine($"\nVous avez choisi un échiquier de {n} x {n}.");
 
-        // Création des variables propositionnelles.
-        // Chaque variable représente une case de l'échiquier.
+        // Pour un échiquier de 2x2 ou 3x3, il est impossible
+        // de placer les reines sans qu'elles puissent se menacer.
+        if (n == 2 || n == 3)
+        {
+            Console.WriteLine("\nAucune solution n'existe pour N = 2 ou N = 3.");
+            return;
+        }
+
+        // ==========================================
+        // VARIABLES PROPOSITIONNELLES
+        // ==========================================
+
+        // Chaque case de l'échiquier possède sa propre variable.
+        // Par exemple, x1,2 représente la case située sur la ligne 1 et la colonne 2.
+        // Une variable peut prendre deux valeurs : VRAI (une reine est présente)
+        // ou FAUX (la case ne contient pas de reine).
+
         Console.WriteLine("\nVariables propositionnelles :\n");
 
-        // La variable i représente le numéro de la ligne.
-        // On parcourt toutes les lignes de l'échiquier.
         for (int i = 1; i <= n; i++)
         {
-            // La variable j représente le numéro de la colonne.
-            // On parcourt toutes les colonnes de chaque ligne.
+            // On parcourt toutes les colonnes de la ligne actuelle.
             for (int j = 1; j <= n; j++)
             {
                 Console.Write($"x{i},{j}\t");
             }
 
-            // On passe à la ligne suivante.
+            // On passe à la ligne suivante de l'échiquier.
             Console.WriteLine();
         }
 
         // ==========================================
-        // CONTRAINTES DES LIGNES
+        // GENERATION DES CONTRAINTES
         // ==========================================
 
-        // On appelle la méthode qui génère les contraintes
-        // empêchant deux reines d'être sur la même ligne.
+        // On crée une liste qui va contenir toutes les règles
+        // que notre échiquier doit respecter.
+
+        List<int[]> contraintes = new List<int[]>();
+
+        // On récupère les contraintes de chaque partie de l'échiquier.
         List<int[]> contraintesLignes = GenererContraintesLignes(n);
-
-        Console.WriteLine("\nContraintes CNF des lignes :\n");
-
-        // On parcourt toutes les contraintes de lignes.
-        foreach (int[] clause in contraintesLignes)
-        {
-            Console.WriteLine($"({clause[0]} OU {clause[1]})");
-        }
-
-        // On affiche le nombre total de contraintes de lignes.
-        Console.WriteLine($"\nNombre de contraintes de lignes : {contraintesLignes.Count}");
-
-        // ==========================================
-        // CONTRAINTES DES COLONNES
-        // ==========================================
-
-        // On appelle la méthode qui génère les contraintes
-        // empêchant deux reines d'être sur la même colonne.
         List<int[]> contraintesColonnes = GenererContraintesColonnes(n);
+        List<int[]> contraintesDiagonales = GenererContraintesDiagonales(n);
+        List<int[]> contraintesExistence = GenererContraintesExistence(n);
 
-        Console.WriteLine("\nContraintes CNF des colonnes :\n");
+        // On rassemble toutes les contraintes dans une seule liste.
+        contraintes.AddRange(contraintesLignes);
+        contraintes.AddRange(contraintesColonnes);
+        contraintes.AddRange(contraintesDiagonales);
+        contraintes.AddRange(contraintesExistence);
 
-        // On parcourt toutes les contraintes de colonnes.
-        foreach (int[] clause in contraintesColonnes)
+        // On affiche le nombre de règles créées pour chaque partie.
+        Console.WriteLine("\n==================================");
+        Console.WriteLine("RÉCAPITULATIF DES CONTRAINTES");
+        Console.WriteLine("==================================");
+
+        Console.WriteLine($"Contraintes de lignes : {contraintesLignes.Count}");
+        Console.WriteLine($"Contraintes de colonnes : {contraintesColonnes.Count}");
+        Console.WriteLine($"Contraintes de diagonales : {contraintesDiagonales.Count}");
+        Console.WriteLine($"Contraintes d'existence : {contraintesExistence.Count}");
+
+        Console.WriteLine($"\nNombre total de contraintes : {contraintes.Count}");
+
+        // ==========================================
+        // RECHERCHE D'UNE SOLUTION
+        // ==========================================
+
+        Console.WriteLine("\n==================================");
+        Console.WriteLine("RECHERCHE D'UNE SOLUTION");
+        Console.WriteLine("==================================");
+
+        // On prépare un tableau pour enregistrer l'état de chaque case.
+        // La première position n'est pas utilisée, car nos variables commencent à 1.
+        int[] affectations = new int[n * n + 1];
+
+        // Au départ, aucune case n'a encore été choisie.
+        // -1 signifie que la case n'a pas encore été définie.
+        // 0 signifie que la case ne contient pas de reine.
+        // 1 signifie que la case contient une reine.
+
+        for (int i = 0; i < affectations.Length; i++)
         {
-            Console.WriteLine($"({clause[0]} OU {clause[1]})");
+            affectations[i] = -1;
         }
 
-        // On affiche le nombre total de contraintes de colonnes.
-        Console.WriteLine($"\nNombre de contraintes de colonnes : {contraintesColonnes.Count}");
+        // On lance la recherche d'une solution en tenant compte
+        // de toutes les contraintes créées précédemment.
+        bool solution = ResoudreSAT(contraintes, affectations);
 
-        // On affiche le nombre total de contraintes générées.
-        int total = contraintesLignes.Count + contraintesColonnes.Count;
+        if (solution)
+        {
+            Console.WriteLine("\nUne solution a été trouvée !");
 
-        Console.WriteLine($"\nNombre total de contraintes : {total}");
+            // Si une solution existe, on affiche l'échiquier.
+            AfficherEchiquier(n, affectations);
+        }
+        else
+        {
+            Console.WriteLine("\nAucune solution n'a été trouvée.");
+        }
     }
 
     // ==========================================
-    // MÉTHODE : CONTRAINTES DES LIGNES
+    // METHODE : NUMERO DE VARIABLE
+    // ==========================================
+
+    static int NumeroVariable(int i, int j, int n)
+    {
+        // Chaque case reçoit un numéro unique.
+        // Cela permet de retrouver facilement une case dans notre tableau.
+        //
+        // Exemple avec un échiquier de 4x4 :
+        // x1,1 = 1
+        // x1,2 = 2
+        // x2,1 = 5
+        // x2,2 = 6
+
+        return (i - 1) * n + j;
+    }
+
+    // ==========================================
+    // METHODE : CONTRAINTES DES LIGNES
     // ==========================================
 
     static List<int[]> GenererContraintesLignes(int n)
     {
-        // Cette liste va stocker toutes les contraintes des lignes.
+        // Cette liste va contenir toutes les règles concernant les lignes.
         List<int[]> contraintes = new List<int[]>();
 
         // On parcourt chaque ligne de l'échiquier.
@@ -93,64 +157,297 @@ class Program
             // On choisit une première colonne.
             for (int j = 1; j <= n; j++)
             {
-                // On choisit une deuxième colonne.
-                // On commence à j + 1 pour éviter les doublons.
+                // On choisit une deuxième colonne sur la même ligne.
+                // On commence à j + 1 pour ne pas comparer deux fois les mêmes cases.
                 for (int k = j + 1; k <= n; k++)
                 {
-                    // On transforme les positions en numéros de variables.
-                    int variable1 = (i - 1) * n + j;
-                    int variable2 = (i - 1) * n + k;
+                    int variable1 = NumeroVariable(i, j, n);
+                    int variable2 = NumeroVariable(i, k, n);
 
-                    // Les deux variables sont négatives.
-                    // Cela interdit de placer deux reines
-                    // simultanément sur ces deux cases.
+                    // On met les deux variables en négatif.
+                    // Cela signifie que les deux cases ne peuvent pas
+                    // contenir une reine en même temps.
                     int[] clause = { -variable1, -variable2 };
 
-                    // On ajoute la contrainte dans la liste.
+                    // On ajoute cette règle à notre liste.
                     contraintes.Add(clause);
                 }
             }
         }
 
-        // On renvoie toutes les contraintes générées.
         return contraintes;
     }
 
     // ==========================================
-    // MÉTHODE : CONTRAINTES DES COLONNES
+    // METHODE : CONTRAINTES DES COLONNES
     // ==========================================
 
     static List<int[]> GenererContraintesColonnes(int n)
     {
-        // Cette liste va stocker toutes les contraintes des colonnes.
+        // Cette liste va contenir toutes les règles concernant les colonnes.
         List<int[]> contraintes = new List<int[]>();
 
-        // On parcourt toutes les colonnes de l'échiquier.
+        // On parcourt chaque colonne de l'échiquier.
         for (int j = 1; j <= n; j++)
         {
             // On choisit une première ligne.
             for (int i = 1; i <= n; i++)
             {
-                // On choisit une deuxième ligne.
+                // On choisit une deuxième ligne dans la même colonne.
                 // On commence à i + 1 pour éviter les doublons.
                 for (int k = i + 1; k <= n; k++)
                 {
-                    // On transforme les positions en numéros de variables.
-                    int variable1 = (i - 1) * n + j;
-                    int variable2 = (k - 1) * n + j;
+                    int variable1 = NumeroVariable(i, j, n);
+                    int variable2 = NumeroVariable(k, j, n);
 
-                    // On crée une clause contenant deux variables négatives.
-                    // Cela signifie que les deux cases ne peuvent pas
-                    // contenir une reine en même temps.
+                    // On interdit de placer deux reines dans la même colonne.
                     int[] clause = { -variable1, -variable2 };
 
-                    // On ajoute cette clause à notre liste.
                     contraintes.Add(clause);
                 }
             }
         }
 
-        // On renvoie toutes les contraintes des colonnes.
         return contraintes;
+    }
+
+    // ==========================================
+    // METHODE : CONTRAINTES DES DIAGONALES
+    // ==========================================
+
+    static List<int[]> GenererContraintesDiagonales(int n)
+    {
+        // Cette liste va contenir les règles qui empêchent
+        // deux reines de se retrouver sur une même diagonale.
+        List<int[]> contraintes = new List<int[]>();
+
+        // On parcourt toutes les cases de l'échiquier.
+        for (int i = 1; i <= n; i++)
+        {
+            for (int j = 1; j <= n; j++)
+            {
+                // On compare la case actuelle avec les cases des lignes suivantes.
+                for (int k = i + 1; k <= n; k++)
+                {
+                    for (int l = 1; l <= n; l++)
+                    {
+                        // Deux cases sont sur une même diagonale
+                        // lorsque la différence entre leurs lignes
+                        // est égale à la différence entre leurs colonnes.
+                        if (Math.Abs(i - k) == Math.Abs(j - l))
+                        {
+                            int variable1 = NumeroVariable(i, j, n);
+                            int variable2 = NumeroVariable(k, l, n);
+
+                            // Si deux cases sont sur une même diagonale,
+                            // elles ne peuvent pas contenir une reine en même temps.
+                            int[] clause = { -variable1, -variable2 };
+
+                            contraintes.Add(clause);
+                        }
+                    }
+                }
+            }
+        }
+
+        return contraintes;
+    }
+
+    // ==========================================
+    // METHODE : CONTRAINTE D'EXISTENCE
+    // ==========================================
+
+    static List<int[]> GenererContraintesExistence(int n)
+    {
+        // Cette liste va contenir les règles qui obligent
+        // le programme à placer au moins une reine sur chaque ligne.
+        List<int[]> contraintes = new List<int[]>();
+
+        for (int i = 1; i <= n; i++)
+        {
+            // On crée une clause qui va contenir toutes les cases de la ligne.
+            int[] clause = new int[n];
+
+            for (int j = 1; j <= n; j++)
+            {
+                // On ajoute le numéro de chaque case dans la clause.
+                clause[j - 1] = NumeroVariable(i, j, n);
+            }
+
+            // La clause oblige à avoir au moins une reine sur cette ligne.
+            // Comme une autre règle interdit d'en avoir deux sur la même ligne,
+            // on aura finalement exactement une reine par ligne.
+            contraintes.Add(clause);
+        }
+
+        return contraintes;
+    }
+
+    // ==========================================
+    // METHODE : SOLVEUR SAT (DPLL)
+    // ==========================================
+
+    static bool ResoudreSAT(List<int[]> contraintes, int[] affectations)
+    {
+        // Avant de faire un nouveau choix, on regarde si certaines règles
+        // nous permettent déjà de savoir quelle valeur donner à une case.
+        // Cela évite de devoir tester toutes les possibilités inutilement.
+        if (!PropagerUnites(contraintes, affectations))
+        {
+            return false;
+        }
+
+        int variable = -1;
+
+        // On cherche une case qui n'a pas encore été définie.
+        for (int i = 1; i < affectations.Length; i++)
+        {
+            if (affectations[i] == -1)
+            {
+                variable = i;
+                break;
+            }
+        }
+
+        // Si toutes les cases ont reçu une valeur sans contredire les règles,
+        // cela signifie que nous avons trouvé une solution.
+        if (variable == -1)
+        {
+            return true;
+        }
+
+        // Première possibilité : on décide de placer une reine dans cette case.
+        // On fait une copie pour ne pas perdre les choix précédents.
+        int[] copieVraie = (int[])affectations.Clone();
+
+        copieVraie[variable] = 1;
+
+        // On vérifie si ce choix permet de trouver une solution.
+        if (ResoudreSAT(contraintes, copieVraie))
+        {
+            Array.Copy(copieVraie, affectations, affectations.Length);
+            return true;
+        }
+
+        // Si la première possibilité ne fonctionne pas,
+        // on essaie de laisser cette case vide.
+        int[] copieFausse = (int[])affectations.Clone();
+
+        copieFausse[variable] = 0;
+
+        if (ResoudreSAT(contraintes, copieFausse))
+        {
+            Array.Copy(copieFausse, affectations, affectations.Length);
+            return true;
+        }
+
+        // Si aucune des deux possibilités ne fonctionne,
+        // on revient en arrière pour essayer un autre choix.
+        return false;
+    }
+
+    // ==========================================
+    // METHODE : PROPAGATION DES CONTRAINTES
+    // ==========================================
+
+    static bool PropagerUnites(List<int[]> contraintes, int[] affectations)
+    {
+        // On répète les vérifications tant qu'un nouveau choix est effectué.
+        bool changement;
+
+        do
+        {
+            changement = false;
+
+            // On vérifie toutes les règles une par une.
+            foreach (int[] clause in contraintes)
+            {
+                bool satisfaite = false;
+                int nonAffectes = 0;
+                int dernierLitteral = 0;
+
+                foreach (int litteral in clause)
+                {
+                    int variable = Math.Abs(litteral);
+                    int valeur = affectations[variable];
+
+                    // On vérifie si la règle est déjà respectée.
+                    if ((litteral > 0 && valeur == 1) ||
+                        (litteral < 0 && valeur == 0))
+                    {
+                        satisfaite = true;
+                        break;
+                    }
+
+                    // On compte les cases qui n'ont pas encore été choisies.
+                    if (valeur == -1)
+                    {
+                        nonAffectes++;
+                        dernierLitteral = litteral;
+                    }
+                }
+
+                // Si la règle est déjà respectée, on passe à la suivante.
+                if (satisfaite)
+                {
+                    continue;
+                }
+
+                // Si aucune case ne permet de respecter cette règle,
+                // le choix effectué précédemment n'est pas correct.
+                if (nonAffectes == 0)
+                {
+                    return false;
+                }
+
+                // S'il ne reste qu'une seule possibilité,
+                // on est obligé de lui donner la valeur qui respecte la règle.
+                if (nonAffectes == 1)
+                {
+                    int variable = Math.Abs(dernierLitteral);
+
+                    affectations[variable] = dernierLitteral > 0 ? 1 : 0;
+
+                    changement = true;
+                }
+            }
+
+        } while (changement);
+
+        return true;
+    }
+
+    // ==========================================
+    // METHODE : AFFICHAGE DE L'ECHIQUIER
+    // ==========================================
+
+    static void AfficherEchiquier(int n, int[] affectations)
+    {
+        Console.WriteLine("\nÉchiquier :\n");
+
+        // On parcourt chaque ligne et chaque colonne pour afficher le résultat.
+        for (int i = 1; i <= n; i++)
+        {
+            for (int j = 1; j <= n; j++)
+            {
+                int variable = NumeroVariable(i, j, n);
+
+                // Si la valeur de la case est 1, on affiche une reine.
+                if (affectations[variable] == 1)
+                {
+                    Console.Write(" Q ");
+                }
+                else
+                {
+                    // Sinon, on affiche une case vide.
+                    Console.Write(" . ");
+                }
+            }
+
+            Console.WriteLine();
+        }
+
+        Console.WriteLine("\nQ = Reine");
+        Console.WriteLine(". = Case vide");
     }
 }
