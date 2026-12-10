@@ -91,6 +91,7 @@ class Program
 
         Console.WriteLine("\n==================================");
         Console.WriteLine("RECHERCHE D'UNE SOLUTION");
+        
         Console.WriteLine("==================================");
 
         // On prépare un tableau pour enregistrer l'état de chaque case.
