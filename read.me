@@ -1,1 +1,79 @@
-test sur le deuxieme pc
+# Résolveur du problème des n reines 👑
+
+Le programme place n reines sur un échiquier n x n sans qu'elles puissent s'attaquer. Il passe par la logique propositionnelle, la CNF et un solveur SAT (DPLL) fait en C#.
+
+## Prérequis
+
+Pour lancer le projet, il faut :
+- le **SDK .NET** installé
+- l'extension **C#** (C# Dev Kit) dans VS Code
+
+Ensuite, on ouvre le dossier dans VS Code et on tape `dotnet run` dans le terminal.
+
+## Démonstration
+
+### N = 4
+
+```
+Vous avez choisi un échiquier de 4 x 4.
+
+==================================
+RÉCAPITULATIF DES CONTRAINTES
+==================================
+Contraintes de lignes : 24
+Contraintes de colonnes : 24
+Contraintes de diagonales : 28
+Contraintes d'existence : 4
+
+Nombre total de contraintes : 80
+
+Une solution a été trouvée !
+
+Échiquier :
+
+ .  Q  .  .
+ .  .  .  Q
+ Q  .  .  .
+ .  .  Q  .
+
+Q = Reine
+. = Case vide
+```
+
+### N = 8
+
+```
+Vous avez choisi un échiquier de 8 x 8.
+
+==================================
+RÉCAPITULATIF DES CONTRAINTES
+==================================
+Contraintes de lignes : 224
+Contraintes de colonnes : 224
+Contraintes de diagonales : 280
+Contraintes d'existence : 8
+
+Nombre total de contraintes : 736
+
+Une solution a été trouvée !
+
+Échiquier :
+
+ Q  .  .  .  .  .  .  .
+ .  .  .  .  Q  .  .  .
+ .  .  .  .  .  .  .  Q
+ .  .  .  .  .  Q  .  .
+ .  .  Q  .  .  .  .  .
+ .  .  .  .  .  .  Q  .
+ .  Q  .  .  .  .  .  .
+ .  .  .  Q  .  .  .  .
+
+Q = Reine
+. = Case vide
+```
+
+### N = 3 (pas de solution)
+
+```
+Aucune solution n'existe pour N = 3 (la formule est insatisfaisable).
+```
