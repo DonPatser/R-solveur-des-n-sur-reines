@@ -5,6 +5,9 @@ class Program
 {
     static void Main()
     {
+        // Pour que les accents s'affichent correctement dans le terminal.
+        Console.OutputEncoding = System.Text.Encoding.UTF8;
+
         Console.WriteLine("==========================");
         Console.WriteLine("Résolveur du problème des n reines");
         Console.WriteLine("==========================");
@@ -20,14 +23,6 @@ class Program
         }
 
         Console.WriteLine($"\nVous avez choisi un échiquier de {n} x {n}.");
-
-        // Pour un échiquier de 2x2 ou 3x3, il est impossible
-        // de placer les reines sans qu'elles puissent se menacer.
-        if (n == 2 || n == 3)
-        {
-            Console.WriteLine("\nAucune solution n'existe pour N = 2 ou N = 3.");
-            return;
-        }
 
         // ==========================================
         // VARIABLES PROPOSITIONNELLES
@@ -58,6 +53,10 @@ class Program
 
         // On crée une liste qui va contenir toutes les règles
         // que notre échiquier doit respecter.
+        // Chaque règle est une clause, c'est-à-dire un tableau de littéraux reliés par des OU.
+        // Un littéral positif k veut dire "la variable k est vraie",
+        // un littéral négatif -k veut dire "la variable k est fausse".
+        // La formule complète est le ET de toutes les clauses : elle est donc déjà en CNF.
 
         List<int[]> contraintes = new List<int[]>();
 
@@ -91,7 +90,7 @@ class Program
 
         Console.WriteLine("\n==================================");
         Console.WriteLine("RECHERCHE D'UNE SOLUTION");
-        
+
         Console.WriteLine("==================================");
 
         // On prépare un tableau pour enregistrer l'état de chaque case.
@@ -110,6 +109,8 @@ class Program
 
         // On lance la recherche d'une solution en tenant compte
         // de toutes les contraintes créées précédemment.
+        // C'est le solveur SAT qui décide s'il existe une solution ou non,
+        // y compris pour N = 2 et N = 3 où il n'y en a aucune.
         bool solution = ResoudreSAT(contraintes, affectations);
 
         if (solution)
@@ -121,7 +122,9 @@ class Program
         }
         else
         {
-            Console.WriteLine("\nAucune solution n'a été trouvée.");
+            // Le solveur a testé toutes les possibilités et aucune ne respecte les règles.
+            // C'est ce qui se passe pour N = 2 et N = 3.
+            Console.WriteLine($"\nAucune solution n'existe pour N = {n} (la formule est insatisfaisable).");
         }
     }
 
@@ -149,6 +152,16 @@ class Program
 
     static List<int[]> GenererContraintesLignes(int n)
     {
+        // Contrainte de ligne : au plus une reine par ligne.
+        //
+        // Formule en logique propositionnelle :
+        // pour chaque ligne i et chaque paire de colonnes j < k :
+        //     x(i,j) → ¬x(i,k)
+        //
+        // Conversion en CNF : on élimine l'implication (a → b ≡ ¬a ∨ b), ce qui donne :
+        //     ¬x(i,j) ∨ ¬x(i,k)
+        // C'est une clause : { -variable1, -variable2 }
+
         // Cette liste va contenir toutes les règles concernant les lignes.
         List<int[]> contraintes = new List<int[]>();
 
@@ -185,6 +198,15 @@ class Program
 
     static List<int[]> GenererContraintesColonnes(int n)
     {
+        // Contrainte de colonne : au plus une reine par colonne.
+        //
+        // Formule en logique propositionnelle :
+        // pour chaque colonne j et chaque paire de lignes i < k :
+        //     x(i,j) → ¬x(k,j)
+        //
+        // Conversion en CNF (élimination de l'implication) :
+        //     ¬x(i,j) ∨ ¬x(k,j)
+
         // Cette liste va contenir toutes les règles concernant les colonnes.
         List<int[]> contraintes = new List<int[]>();
 
@@ -218,6 +240,19 @@ class Program
 
     static List<int[]> GenererContraintesDiagonales(int n)
     {
+        // Contrainte de diagonales : au plus une reine par diagonale
+        // (ascendante et descendante).
+        //
+        // Deux cases (i,j) et (k,l) sont sur une même diagonale si |i-k| = |j-l|.
+        //
+        // Formule en logique propositionnelle :
+        // pour chaque paire de cases distinctes sur une même diagonale :
+        //     x(i,j) → ¬x(k,l)
+        //
+        // Conversion en CNF (élimination de l'implication), ce qui revient aussi
+        // à la loi de De Morgan ¬(a ∧ b) ≡ ¬a ∨ ¬b :
+        //     ¬x(i,j) ∨ ¬x(k,l)
+
         // Cette liste va contenir les règles qui empêchent
         // deux reines de se retrouver sur une même diagonale.
         List<int[]> contraintes = new List<int[]>();
@@ -260,6 +295,16 @@ class Program
 
     static List<int[]> GenererContraintesExistence(int n)
     {
+        // Contrainte d'existence : au moins une reine par ligne.
+        //
+        // Formule en logique propositionnelle :
+        // pour chaque ligne i :
+        //     x(i,1) ∨ x(i,2) ∨ ... ∨ x(i,n)
+        //
+        // C'est déjà une clause (un OU de littéraux), il n'y a rien à convertir.
+        // Avec "au plus une reine par ligne", on obtient exactement une reine
+        // par ligne, donc exactement n reines sur l'échiquier.
+
         // Cette liste va contenir les règles qui obligent
         // le programme à placer au moins une reine sur chaque ligne.
         List<int[]> contraintes = new List<int[]>();
